@@ -37,7 +37,7 @@ const config = defineConfig({
       openGraph: {
         home: {
           title: 'Mohamed Yaser',
-          description: 'A personal portfolio website.'
+          description: 'Backend & Machine Learning Engineer — scalable backends, applied AI, and 3D vision.'
         },
         blog: {
           title: 'Blog',
