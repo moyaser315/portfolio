@@ -1,21 +1,75 @@
 ---
-import type { HTMLAttributes } from 'astro/types'
+import type { HTMLAttributes } from 'astro/types';
 
-interface Props extends HTMLAttributes<'div'> {}
+interface Props extends HTMLAttributes<'div'> {
+  tilt?: boolean;
+}
 
-const { class: className, ...props } = Astro.props;
+const { class: className, tilt = false, ...props } = Astro.props;
 ---
 
-<div class="card" class:list={[className]} {...props}>
-  <slot />
+<div class="card" class:list={[className, { 'card-tilt': tilt }]} {...props}>
+  <div class="card-spotlight" aria-hidden="true"></div>
+  <div class="card-inner">
+    <slot />
+  </div>
 </div>
+
 <style>
   .card {
+    --mouse-x: 50%;
+    --mouse-y: 0%;
+    position: relative;
     width: 100%;
     height: auto;
-    background-color: #121212;
-    border: 1px solid #353535;
+    background: linear-gradient(160deg, rgba(22, 19, 42, 0.68) 0%, rgba(11, 10, 22, 0.78) 100%);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid rgba(255, 255, 255, 0.085);
+    border-radius: 20px;
     padding: 1.5rem;
     overflow: hidden;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.08),
+      0 14px 36px rgba(0, 0, 0, 0.36);
+    transition:
+      border-color 0.28s ease,
+      box-shadow 0.28s ease,
+      transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    transform-style: preserve-3d;
+  }
+
+  .card:hover {
+    border-color: rgba(168, 85, 247, 0.38);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.14),
+      0 20px 44px rgba(8, 6, 20, 0.55),
+      0 0 28px rgba(140, 92, 245, 0.12);
+  }
+
+  .card-spotlight {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(
+      480px circle at var(--mouse-x) var(--mouse-y),
+      rgba(140, 92, 245, 0.14),
+      rgba(34, 211, 238, 0.04) 38%,
+      transparent 70%
+    );
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    z-index: 0;
+  }
+
+  .card:hover .card-spotlight {
+    opacity: 1;
+  }
+
+  .card-inner {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
   }
 </style>

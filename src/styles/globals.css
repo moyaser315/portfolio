@@ -1,10 +1,9 @@
 :root {
   --primary: #8c5cf5;
-  /* Needed for some hover effects. This is just the R, G and B values of the hex color above */
   --primary-rgb: 140, 92, 245;
-  /* Used for links */
-  --primary-light: #a277ff;
-  --primary-lightest: #c2a8fd;
+  --primary-light: #b392ff;
+  --primary-lightest: #ddd6fe;
+  --cyan-accent: #22d3ee;
 }
 
 .overview-list {
@@ -17,8 +16,10 @@
   display: flex;
   flex-direction: row;
   align-items: center;
-  gap: .75rem;
-  margin-bottom: .75rem;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+  color: #e2e8f0;
+  font-size: 0.92rem;
 }
 
 .overview-list li:last-of-type {
@@ -28,12 +29,11 @@
 a {
   color: var(--primary-light);
   text-decoration: none;
-  transition: color .15s ease;
+  transition: color 0.18s ease;
 }
 
 a:hover {
   color: var(--primary-lightest);
-  text-decoration: underline;
 }
 
 .no-mt {
@@ -42,17 +42,18 @@ a:hover {
 
 main {
   width: 100%;
-  max-width: 1280px;
+  max-width: 1240px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 2rem;
-  padding: 2rem 0;
+  gap: 1.5rem;
+  padding: 1.25rem 0 4rem 0;
 }
 
 .glow-icon {
-  color: var(--primary);
-  filter: drop-shadow(0 0 4px var(--primary));
+  color: #a855f7;
+  filter: drop-shadow(0 0 6px rgba(168, 85, 247, 0.55));
+  flex-shrink: 0;
 }
 
 .expressive-code {
@@ -61,53 +62,31 @@ main {
 
 .expressive-code figure {
   box-shadow: none !important;
-}
-
-.expressive-code figure pre {
-  border-radius: 0 !important;
-}
-
-.expressive-code figcaption {
-  border: none !important;
-  border-radius: 0 !important;
-}
-
-.expressive-code figcaption::before {
-  border: none !important;
-}
-
-.expressive-code span.title:not(.is-terminal span.title) {
-  border-radius: 0 !important;
-}
-
-.expressive-code span.title::after {
-  border-top: 1px solid var(--primary) !important;
-  border-bottom: 0 !important;
-}
-
-.expressive-code .frame.has-title:not(.is-terminal) figcaption.header {
-  border-radius: 0 !important;
+  border-radius: 12px !important;
+  overflow: hidden;
 }
 
 .post-container {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
-  padding: 1rem;
-  border: 1px solid #353535;
-  color: #ffffff;
+  gap: 0.6rem;
+  padding: 1.15rem 1.25rem;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #f8fafc;
   text-decoration: none;
-  transition: background-color .15s ease, border .15s ease;
+  transition: transform 0.22s ease, background-color 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
 }
 
-.post-container:hover, .post-container:focus-visible {
-  background-color: rgba(var(--primary-rgb), .125);
-  border: 1px solid var(--primary);
+.post-container:hover,
+.post-container:focus-visible {
+  transform: translateY(-2px);
+  background-color: rgba(140, 92, 245, 0.11);
+  border-color: rgba(168, 85, 247, 0.5);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.28);
   color: white;
   text-decoration: none;
-}
-
-.post-container:focus-visible {
   outline: none;
 }
 
@@ -115,36 +94,62 @@ main {
   display: flex;
   flex-direction: row;
   justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
 }
 
 .post-header h3 {
   margin: 0;
+  font-size: 1.05rem;
+  color: #f8fafc;
 }
 
 .post-date {
-  color: #c7c7c7;
+  font-family: 'Geist Mono', monospace;
+  font-size: 0.78rem;
+  color: #94a3b8;
+  white-space: nowrap;
 }
 
 .text-glow {
-  color: var(--primary);
-  filter: drop-shadow(0 0 12px var(--primary));
+  background: linear-gradient(135deg, #c084fc, #38bdf8);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 14px rgba(140, 92, 245, 0.45));
 }
 
 .block-link {
-  color: white;
-  padding: .25rem .5rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: #e2e8f0;
+  font-family: 'Geist Mono', monospace;
+  font-size: 0.85rem;
+  padding: 0.45rem 0.9rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  transition: all 0.2s ease;
 }
 
-.block-link:hover, .block-link:focus-visible {
+.block-link:hover,
+.block-link:focus-visible {
   color: white;
-  background-color: var(--primary);
+  background: var(--primary);
+  border-color: var(--primary);
   text-decoration: none;
   outline: none;
 }
 
-@media screen and (max-width: 1380px) {
+.content-container {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+@media screen and (max-width: 1300px) {
   body {
-    padding: 0 2rem;
+    padding: 0 1.5rem;
   }
 }
 
@@ -160,23 +165,6 @@ main {
 
   .post-header {
     flex-direction: column;
-    gap: .5rem;
+    gap: 0.3rem;
   }
-}
-
-.content-container {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-#shooting-stars-canvas {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
-  pointer-events: none;
-  z-index: 0;
-  opacity: 0.7;
 }
