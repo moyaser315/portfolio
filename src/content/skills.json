@@ -30,7 +30,7 @@
       "skills": [
         { "name": "PostgreSQL", "icon": "postgresql", "color": "#4169E1", "level": "Advanced" },
         { "name": "MongoDB", "icon": "mongodb", "color": "#47A248", "level": "Intermediate" },
-        { "name": "Redis", "icon": "redis", "color": "#DC382D", "level": "Beginner" },
+        { "name": "Redis", "icon": "redis", "color": "#DC382D", "level": "Intermediate" },
         { "name": "Entity Framework", "icon": "dotnet", "color": "#512BD4", "level": "Advanced" },
         { "name": "Linq", "icon": "dotnet", "color": "#512BD4", "level": "Advanced" },
         { "name": "SQLite", "icon": "sqlite", "color": "#009688", "level": "Advanced" }
