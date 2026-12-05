@@ -48,7 +48,7 @@ const config = defineConfig({
           description: 'Showcasing the work of Mohamed Yaser.'
         }
       },
-      giscus: {
+      giscus: GISCUS_REPO ? {
         repository: GISCUS_REPO,
         repositoryId: GISCUS_REPO_ID,
         category: GISCUS_CATEGORY,
@@ -58,7 +58,7 @@ const config = defineConfig({
         reactionsEnabled: GISCUS_REACTIONS_ENABLED === "true",
         emitMetadata: GISCUS_EMIT_METADATA === "true",
         lang: GISCUS_LANG,
-      }
+      } : false
     })
   ]
 });
