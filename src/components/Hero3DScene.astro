@@ -1,0 +1,573 @@
+---
+// Hero3DScene.astro — Interactive 3-Mode Three.js Hologram + 6-Module Polyglot Stack Constellation
+---
+
+<div class="hero-3d-shell" id="hero-3d-shell">
+  <div class="holo-hud-top">
+    <span class="hud-dot"></span>
+    <span class="hud-label" id="holo-mode-readout">MODE // NEURAL_GRAPH</span>
+    <span class="hud-hint">DRAG TO ORBIT</span>
+  </div>
+
+  <canvas id="hero-3d-canvas" aria-label="Interactive 3D engineering showcase"></canvas>
+
+  <div class="holo-controls" role="tablist" aria-label="3D Hologram Mode">
+    <button class="holo-tab active" data-mode="0" role="tab" aria-selected="true">
+      <span class="tab-idx">01</span> Neural ML
+    </button>
+    <button class="holo-tab" data-mode="1" role="tab" aria-selected="false">
+      <span class="tab-idx">02</span> 3D Vision
+    </button>
+    <button class="holo-tab" data-mode="2" role="tab" aria-selected="false">
+      <span class="tab-idx">03</span> Voice &amp; Sys
+    </button>
+  </div>
+</div>
+
+<script>
+  import * as THREE from 'three';
+
+  function createTechModuleTexture(title: string, subtitle: string, primaryHex: string, accentHex: string) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 256;
+    canvas.height = 256;
+    const ctx = canvas.getContext('2d')!;
+
+    const grad = ctx.createLinearGradient(0, 0, 256, 256);
+    grad.addColorStop(0, '#17142e');
+    grad.addColorStop(1, '#090816');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 256, 256);
+
+    ctx.strokeStyle = primaryHex;
+    ctx.lineWidth = 8;
+    ctx.strokeRect(12, 12, 232, 232);
+
+    ctx.strokeStyle = accentHex;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(24, 24, 208, 208);
+
+    const rad = ctx.createRadialGradient(128, 110, 6, 128, 110, 68);
+    rad.addColorStop(0, primaryHex);
+    rad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = rad;
+    ctx.beginPath();
+    ctx.arc(128, 110, 68, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 50px monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(title, 128, 108);
+
+    ctx.fillStyle = accentHex;
+    ctx.font = 'bold 20px monospace';
+    ctx.fillText(subtitle, 128, 198);
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.anisotropy = 4;
+    return tex;
+  }
+
+  function create3DTechModule(title: string, subtitle: string, primaryHex: string, accentHex: string) {
+    const group = new THREE.Group();
+
+    const faceTex = createTechModuleTexture(title, subtitle, primaryHex, accentHex);
+    const faceMat = new THREE.MeshStandardMaterial({
+      map: faceTex,
+      roughness: 0.28,
+      metalness: 0.35,
+      emissive: new THREE.Color(primaryHex),
+      emissiveIntensity: 0.18,
+    });
+
+    const edgeMat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color(primaryHex),
+      roughness: 0.35,
+      metalness: 0.55,
+      emissive: new THREE.Color(primaryHex),
+      emissiveIntensity: 0.24,
+    });
+
+    const geo = new THREE.BoxGeometry(0.45, 0.45, 0.09);
+    const materials = [edgeMat, edgeMat, edgeMat, edgeMat, faceMat, faceMat];
+    group.add(new THREE.Mesh(geo, materials));
+    return group;
+  }
+
+  function initHero3D() {
+    const shell = document.getElementById('hero-3d-shell');
+    const canvas = document.getElementById('hero-3d-canvas') as HTMLCanvasElement | null;
+    const readout = document.getElementById('holo-mode-readout');
+    if (!shell || !canvas) return;
+
+    const renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: true,
+      alpha: true,
+      powerPreference: 'high-performance',
+    });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
+    camera.position.set(0, 0.32, 5.85);
+
+    scene.add(new THREE.AmbientLight(0xc4b5fd, 1.15));
+
+    const keyLight = new THREE.PointLight(0xa855f7, 6, 15);
+    keyLight.position.set(3, 3.5, 4);
+    scene.add(keyLight);
+
+    const rimLight = new THREE.PointLight(0x22d3ee, 5, 15);
+    rimLight.position.set(-3.5, -2, 3.5);
+    scene.add(rimLight);
+
+    const world = new THREE.Group();
+    scene.add(world);
+
+    const innerCrystal = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(0.7, 1),
+      new THREE.MeshBasicMaterial({
+        color: 0x8c5cf5,
+        wireframe: true,
+        transparent: true,
+        opacity: 0.16,
+      })
+    );
+    world.add(innerCrystal);
+
+    const pedestalGroup = new THREE.Group();
+    pedestalGroup.position.y = -1.74;
+    const ring1 = new THREE.Mesh(
+      new THREE.TorusGeometry(1.2, 0.014, 16, 96),
+      new THREE.MeshBasicMaterial({ color: 0x8c5cf5, transparent: true, opacity: 0.42 })
+    );
+    ring1.rotation.x = Math.PI / 2;
+    pedestalGroup.add(ring1);
+
+    const ring2 = new THREE.Mesh(
+      new THREE.TorusGeometry(0.76, 0.011, 16, 72),
+      new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.38 })
+    );
+    ring2.rotation.x = Math.PI / 2;
+    pedestalGroup.add(ring2);
+    world.add(pedestalGroup);
+
+    const COUNT = 1650;
+    const shapeNeural = new Float32Array(COUNT * 3);
+    const shapeMesh = new Float32Array(COUNT * 3);
+    const shapeVoice = new Float32Array(COUNT * 3);
+    const currentPositions = new Float32Array(COUNT * 3);
+    const colors = new Float32Array(COUNT * 3);
+
+    const cViolet = new THREE.Color(0xa855f7);
+    const cCyan = new THREE.Color(0x22d3ee);
+    const cPink = new THREE.Color(0xf472b6);
+
+    for (let i = 0; i < COUNT; i++) {
+      const i3 = i * 3;
+      const u = i / COUNT;
+
+      // 1) Volumetric 3D Neural Lattice
+      const phi = Math.acos(1 - (2 * (i + 0.5)) / COUNT);
+      const theta = Math.PI * (1 + Math.sqrt(5)) * i;
+      const shellLayer = i % 5 === 0 ? 0.55 : 1.0;
+      const radN = (1.08 + 0.14 * Math.sin(phi * 6) * Math.cos(theta * 4)) * shellLayer;
+      shapeNeural[i3] = radN * Math.sin(phi) * Math.cos(theta);
+      shapeNeural[i3 + 1] = radN * Math.cos(phi) * 0.92;
+      shapeNeural[i3 + 2] = radN * Math.sin(phi) * Math.sin(theta);
+
+      // 2) 3D Parametric Point-Cloud Mesh
+      const t = u * Math.PI * 2 * 3;
+      const p = 2;
+      const q = 3;
+      const tubeAngle = (i % 33) * ((Math.PI * 2) / 33);
+      const rKnot = 0.78 + 0.28 * Math.cos(q * t);
+      const cx = rKnot * Math.cos(p * t);
+      const cy = rKnot * Math.sin(p * t);
+      const cz = 0.36 * Math.sin(q * t);
+      shapeMesh[i3] = cx + 0.16 * Math.cos(tubeAngle) * Math.cos(p * t);
+      shapeMesh[i3 + 1] = cz + 0.16 * Math.sin(tubeAngle);
+      shapeMesh[i3 + 2] = cy + 0.16 * Math.cos(tubeAngle) * Math.sin(p * t);
+
+      // 3) Streaming Harmonic Signal Rings
+      const ringIdx = i % 11;
+      const ringAngle = (Math.floor(i / 11) / (COUNT / 11)) * Math.PI * 2;
+      const baseR = 0.32 + ringIdx * 0.105;
+      const waveY = Math.sin(ringAngle * (3 + (ringIdx % 4)) + ringIdx) * (0.14 + ringIdx * 0.018);
+      shapeVoice[i3] = Math.cos(ringAngle) * baseR;
+      shapeVoice[i3 + 1] = waveY + (ringIdx - 5) * 0.08;
+      shapeVoice[i3 + 2] = Math.sin(ringAngle) * baseR;
+
+      currentPositions[i3] = shapeNeural[i3];
+      currentPositions[i3 + 1] = shapeNeural[i3 + 1];
+      currentPositions[i3 + 2] = shapeNeural[i3 + 2];
+
+      const mixCol = cViolet.clone().lerp(cCyan, (Math.sin(i * 0.17) + 1) * 0.5);
+      if (i % 7 === 0) mixCol.lerp(cPink, 0.5);
+      colors[i3] = mixCol.r;
+      colors[i3 + 1] = mixCol.g;
+      colors[i3 + 2] = mixCol.b;
+    }
+
+    const pointGeo = new THREE.BufferGeometry();
+    pointGeo.setAttribute('position', new THREE.BufferAttribute(currentPositions, 3));
+    pointGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+    const spriteCanvas = document.createElement('canvas');
+    spriteCanvas.width = 64;
+    spriteCanvas.height = 64;
+    const sCtx = spriteCanvas.getContext('2d')!;
+    const sGrad = sCtx.createRadialGradient(32, 32, 2, 32, 32, 30);
+    sGrad.addColorStop(0, 'rgba(255,255,255,1)');
+    sGrad.addColorStop(0.35, 'rgba(255,255,255,0.85)');
+    sGrad.addColorStop(1, 'rgba(255,255,255,0)');
+    sCtx.fillStyle = sGrad;
+    sCtx.fillRect(0, 0, 64, 64);
+
+    const pointMat = new THREE.PointsMaterial({
+      size: 0.068,
+      map: new THREE.CanvasTexture(spriteCanvas),
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.95,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    world.add(new THREE.Points(pointGeo, pointMat));
+
+    const lineIndices: number[] = [];
+    for (let i = 0; i < 220; i++) {
+      const a = (i * 7) % COUNT;
+      const b = (a + 13) % COUNT;
+      lineIndices.push(a, b);
+    }
+    const lineGeo = new THREE.BufferGeometry();
+    lineGeo.setAttribute('position', pointGeo.getAttribute('position'));
+    lineGeo.setIndex(lineIndices);
+    world.add(
+      new THREE.LineSegments(
+        lineGeo,
+        new THREE.LineBasicMaterial({
+          color: 0x8c5cf5,
+          transparent: true,
+          opacity: 0.15,
+          blending: THREE.AdditiveBlending,
+        })
+      )
+    );
+
+    // Dual-Orbit 6-Module Polyglot Stack Constellation (matching skills.json)
+    const orbitInner = new THREE.Group();
+    orbitInner.rotation.z = 0.24;
+    orbitInner.rotation.x = 0.16;
+    world.add(orbitInner);
+
+    const orbitOuter = new THREE.Group();
+    orbitOuter.rotation.z = -0.22;
+    orbitOuter.rotation.x = -0.14;
+    world.add(orbitOuter);
+
+    const track1 = new THREE.Mesh(
+      new THREE.TorusGeometry(1.72, 0.005, 12, 128),
+      new THREE.MeshBasicMaterial({ color: 0xa855f7, transparent: true, opacity: 0.22 })
+    );
+    track1.rotation.x = Math.PI / 2;
+    orbitInner.add(track1);
+
+    const track2 = new THREE.Mesh(
+      new THREE.TorusGeometry(2.12, 0.005, 12, 128),
+      new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.18 })
+    );
+    track2.rotation.x = Math.PI / 2;
+    orbitOuter.add(track2);
+
+    const stackModules = [
+      { title: 'C#', subtitle: '.NET CORE', primary: '#9333EA', accent: '#E9D5FF', ring: 0, angle: 0 },
+      { title: 'PY', subtitle: 'FASTAPI', primary: '#2563EB', accent: '#FACC15', ring: 0, angle: (Math.PI * 2) / 3 },
+      { title: 'AI', subtitle: 'PYTORCH', primary: '#EA580C', accent: '#FDBA74', ring: 0, angle: (Math.PI * 4) / 3 },
+      { title: 'C++', subtitle: 'SYSTEMS', primary: '#0284C7', accent: '#38BDF8', ring: 1, angle: Math.PI / 3 },
+      { title: 'SQL', subtitle: 'POSTGRES', primary: '#4F46E5', accent: '#93C5FD', ring: 1, angle: Math.PI },
+      { title: 'DB', subtitle: 'REDIS·DOCKER', primary: '#DC2626', accent: '#67E8F9', ring: 1, angle: (Math.PI * 5) / 3 },
+    ];
+
+    const moduleNodes = stackModules.map((m) => {
+      const mesh = create3DTechModule(m.title, m.subtitle, m.primary, m.accent);
+      (m.ring === 0 ? orbitInner : orbitOuter).add(mesh);
+      return { mesh, baseAngle: m.angle, ring: m.ring };
+    });
+
+    const shapes = [shapeNeural, shapeMesh, shapeVoice];
+    const modeNames = ['MODE // NEURAL_GRAPH', 'MODE // 3D_POINT_MESH', 'MODE // VOICE_SIGNAL'];
+    let activeMode = 0;
+    let userSelectedRecently = false;
+    let autoTimer: number | undefined;
+
+    const tabs = shell.querySelectorAll<HTMLButtonElement>('.holo-tab');
+    function setMode(mode: number, fromUser = false) {
+      activeMode = mode;
+      if (readout) readout.textContent = modeNames[mode];
+      tabs.forEach((btn, idx) => {
+        const isCurrent = idx === mode;
+        btn.classList.toggle('active', isCurrent);
+        btn.setAttribute('aria-selected', String(isCurrent));
+      });
+      if (fromUser) {
+        userSelectedRecently = true;
+        window.clearTimeout(autoTimer);
+        autoTimer = window.setTimeout(() => {
+          userSelectedRecently = false;
+        }, 14000);
+      }
+    }
+
+    tabs.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        setMode(Number(btn.dataset.mode || '0'), true);
+      });
+    });
+
+    const cycleInterval = window.setInterval(() => {
+      if (!userSelectedRecently && !document.hidden) {
+        setMode((activeMode + 1) % 3, false);
+      }
+    }, 5500);
+
+    let isDragging = false;
+    let prevX = 0;
+    let prevY = 0;
+    let targetRotY = 0;
+    let targetRotX = 0;
+    let hoverX = 0;
+    let hoverY = 0;
+
+    canvas.addEventListener('pointerdown', (e) => {
+      isDragging = true;
+      prevX = e.clientX;
+      prevY = e.clientY;
+      canvas.setPointerCapture(e.pointerId);
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      hoverX = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+      hoverY = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+
+      if (isDragging) {
+        targetRotY += (e.clientX - prevX) * 0.009;
+        targetRotX = Math.max(-0.65, Math.min(0.65, targetRotX + (e.clientY - prevY) * 0.007));
+        prevX = e.clientX;
+        prevY = e.clientY;
+      }
+    });
+
+    const stopDrag = () => {
+      isDragging = false;
+    };
+    canvas.addEventListener('pointerup', stopDrag);
+    canvas.addEventListener('pointercancel', stopDrag);
+
+    function resize() {
+      if (!shell) return;
+      const w = shell.clientWidth;
+      const h = shell.clientHeight;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
+
+    resize();
+    const ro = new ResizeObserver(resize);
+    ro.observe(shell);
+
+    const clock = new THREE.Clock();
+    let rafId = 0;
+
+    function animate() {
+      rafId = requestAnimationFrame(animate);
+      const t = clock.getElapsedTime();
+
+      const targetArr = shapes[activeMode];
+      const posAttr = pointGeo.getAttribute('position') as THREE.BufferAttribute;
+      const arr = posAttr.array as Float32Array;
+
+      for (let i = 0; i < COUNT; i++) {
+        const i3 = i * 3;
+        let tx = targetArr[i3];
+        let ty = targetArr[i3 + 1];
+        let tz = targetArr[i3 + 2];
+
+        if (activeMode === 2) {
+          ty += Math.sin(t * 3.2 + tx * 3.0 + tz * 3.0) * 0.09;
+        } else {
+          ty += Math.sin(t * 1.6 + i * 0.05) * 0.018;
+        }
+
+        arr[i3] += (tx - arr[i3]) * 0.065;
+        arr[i3 + 1] += (ty - arr[i3 + 1]) * 0.065;
+        arr[i3 + 2] += (tz - arr[i3 + 2]) * 0.065;
+      }
+      posAttr.needsUpdate = true;
+
+      if (!isDragging) targetRotY += 0.0035;
+      world.rotation.y += (targetRotY + hoverX * 0.22 - world.rotation.y) * 0.08;
+      world.rotation.x += (targetRotX + hoverY * 0.15 - world.rotation.x) * 0.08;
+
+      innerCrystal.rotation.y = -t * 0.35;
+      innerCrystal.rotation.z = t * 0.2;
+      ring1.rotation.z = t * 0.4;
+      ring2.rotation.z = -t * 0.6;
+
+      moduleNodes.forEach((m, idx) => {
+        const dir = m.ring === 0 ? 1 : -0.78;
+        const radius = m.ring === 0 ? 1.72 : 2.12;
+        const angle = m.baseAngle + t * 0.36 * dir;
+        m.mesh.position.set(
+          Math.cos(angle) * radius,
+          Math.sin(t * 1.6 + idx * 1.4) * 0.11,
+          Math.sin(angle) * radius
+        );
+        m.mesh.rotation.y = -angle + Math.PI / 2 + Math.sin(t * 0.9 + idx) * 0.2;
+        m.mesh.rotation.x = Math.sin(t * 1.2 + idx) * 0.14;
+      });
+
+      renderer.render(scene, camera);
+    }
+
+    animate();
+
+    document.addEventListener('astro:before-swap', () => {
+      cancelAnimationFrame(rafId);
+      clearInterval(cycleInterval);
+      ro.disconnect();
+      renderer.dispose();
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initHero3D);
+  } else {
+    initHero3D();
+  }
+</script>
+
+<style>
+  .hero-3d-shell {
+    position: relative;
+    width: 100%;
+    height: 410px;
+    border-radius: 20px;
+    background:
+      radial-gradient(circle at 50% 44%, rgba(140, 92, 245, 0.2), rgba(34, 211, 238, 0.06) 46%, rgba(8, 7, 20, 0.4) 78%);
+    border: 1px solid rgba(168, 85, 247, 0.24);
+    overflow: hidden;
+    user-select: none;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.08),
+      0 20px 50px rgba(0, 0, 0, 0.45);
+  }
+
+  #hero-3d-canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: grab;
+    touch-action: none;
+  }
+
+  #hero-3d-canvas:active {
+    cursor: grabbing;
+  }
+
+  .holo-hud-top {
+    position: absolute;
+    top: 0.85rem;
+    left: 1rem;
+    right: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    z-index: 3;
+    pointer-events: none;
+    font-family: 'Geist Mono', monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+    color: rgba(226, 232, 240, 0.75);
+  }
+
+  .hud-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #22d3ee;
+    box-shadow: 0 0 10px #22d3ee;
+    animation: pulseHud 2s infinite ease-in-out;
+  }
+
+  .hud-hint {
+    margin-left: auto;
+    color: rgba(196, 181, 253, 0.65);
+    font-size: 0.68rem;
+  }
+
+  .holo-controls {
+    position: absolute;
+    bottom: 0.85rem;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 0.4rem;
+    padding: 0.3rem;
+    border-radius: 999px;
+    background: rgba(10, 10, 24, 0.78);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    z-index: 3;
+    white-space: nowrap;
+  }
+
+  .holo-tab {
+    font-family: 'Geist Mono', monospace;
+    font-size: 0.74rem;
+    color: #94a3b8;
+    padding: 0.35rem 0.75rem;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.22s ease;
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+
+  .holo-tab .tab-idx {
+    opacity: 0.55;
+    font-size: 0.66rem;
+  }
+
+  .holo-tab:hover {
+    color: #f8fafc;
+  }
+
+  .holo-tab.active {
+    background: linear-gradient(135deg, rgba(140, 92, 245, 0.85), rgba(56, 189, 248, 0.65));
+    color: #ffffff;
+    box-shadow: 0 0 16px rgba(140, 92, 245, 0.45);
+  }
+
+  @keyframes pulseHud {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.45; transform: scale(0.85); }
+  }
+
+  @media (max-width: 900px) {
+    .hero-3d-shell {
+      height: 340px;
+    }
+
+    .hud-hint {
+      display: none;
+    }
+  }
+</style>

@@ -67,9 +67,9 @@ const tags = posts.flatMap((post) => post.data.tags.map((tag) => tag.id));
     }
 
     if (active) {
-      tag.href = `/blog?tags=${currentTags?.filter((t) => t !== tag.dataset.tag).join(',')}`;
+      tag.href = `/portfolio/blog?tags=${currentTags?.filter((t) => t !== tag.dataset.tag).join(',')}`;
     } else {
-      tag.href = `/blog?tags=${currentTags ? [...currentTags, tag.dataset.tag].join(',') : tag.dataset.tag}`;
+      tag.href = `/portfolio/blog?tags=${currentTags ? [...currentTags, tag.dataset.tag].join(',') : tag.dataset.tag}`;
     }
   });
 

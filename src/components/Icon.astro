@@ -54,6 +54,10 @@ const body = replaceIDs(renderData.body);
 let renderAttribsHTML =
 	body.indexOf('xlink:') === -1 ? '' : ' xmlns:xlink="http://www.w3.org/1999/xlink"';
 
+if (renderData.attributes?.viewBox && !('viewBox' in attributes)) {
+	renderAttribsHTML += ` viewBox="${renderData.attributes.viewBox}"`;
+}
+
 for (const attr in attributes) {
 	renderAttribsHTML += ` ${attr}="${attributes[attr]}"`;
 }

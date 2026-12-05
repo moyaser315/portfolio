@@ -1,31 +1,35 @@
 ---
-import "../styles/index.css";
+import '../styles/index.css';
 
-import ProfilePicture from "../assets/pfp.png";
-import hacks from "../content/hacks.json";
-import Card from "../components/Card.astro";
-import Layout from "../layouts/Layout.astro";
-import Skills from "../components/Skills.astro";
-import ImageGlow from "../components/ImageGlow.astro";
-import Icon from "../components/Icon.astro";
-import { getCollection } from "astro:content";
-import { getEntry } from "astro:content";
-import { render } from "astro:content";
-import { name, openGraph } from "spectre:globals";
+import { Image } from 'astro:assets';
+import ProfilePicture from '../assets/pfp.png';
+import hacks from '../content/hacks.json';
+import Card from '../components/Card.astro';
+import Layout from '../layouts/Layout.astro';
+import Skills from '../components/Skills.astro';
+import Icon from '../components/Icon.astro';
+import Hero3DScene from '../components/Hero3DScene.astro';
+import GlobeCard3D from '../components/GlobeCard3D.astro';
+import { getCollection, getEntry, render } from 'astro:content';
+import { name, openGraph } from 'spectre:globals';
 
 const [posts, projects, about, workExperience, quickInfo, socials, education] =
   await Promise.all([
-    getCollection("posts", (post) => post.data.draft !== true),
-    getCollection("projects"),
-    getEntry("other", "about"),
-    getCollection("workExperience"),
-    getCollection("quickInfo"),
-    getCollection("socials"),
-    getCollection("education"),
+    getCollection('posts', (post) => post.data.draft !== true),
+    getCollection('projects'),
+    getEntry('other', 'about'),
+    getCollection('workExperience'),
+    getCollection('quickInfo'),
+    getCollection('socials'),
+    getCollection('education'),
   ]);
 
 // biome-ignore lint/style/noNonNullAssertion: Should always be defined.
 const { Content: About } = await render(about!);
+
+const sortedProjects = [...projects].sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
+const sortedWork = [...workExperience].reverse();
+const sortedPosts = [...posts].sort((a, b) => b.data.createdAt.getTime() - a.data.createdAt.getTime());
 ---
 
 <Layout
@@ -33,35 +37,91 @@ const { Content: About } = await render(about!);
   description={openGraph.home.description}
   pagefindIgnore
 >
-  <div class="layout-grid-left" slot="left">
-    <Card class="flex-col-card">
-      <ImageGlow
-        quality={100}
-        width={80}
-        height={80}
-        src={ProfilePicture}
-        alt="Louis looking out of a window"
-        loading="eager"
-      />
-      <h2>{name}</h2>
-      <ul class="overview-list">
-        {
-          quickInfo.map((info) => (
-            <li>
-              <Icon
-                type={info.data.icon.type}
-                name={info.data.icon.name as any}
-                width={24}
-                height={24}
-                class="glow-icon"
+  <!-- Full-Width Signature 3D Hero -->
+  <div class="hero-wrapper" slot="hero">
+    <Card>
+      <div class="hero-bento">
+        <div class="hero-copy">
+          <div class="hero-identity-row">
+            <div class="avatar-ring">
+              <Image
+                src={ProfilePicture}
+                width={136}
+                height={136}
+                quality={95}
+                alt={`${name} avatar`}
+                loading="eager"
               />
-              <span>{info.data.text}</span>
-            </li>
-          ))
-        }
-      </ul>
+            </div>
+            <div class="status-pill">
+              <span class="status-dot"></span>
+              <span>Backend Engineer &amp; ML Enthusiast</span>
+            </div>
+          </div>
+
+          <h1 class="hero-headline">
+            Building <span class="hero-gradient-text">scalable backends</span> &amp; applied <span class="hero-gradient-text">AI systems</span>.
+          </h1>
+
+          <p class="hero-subtitle">
+            Hi, I'm <strong>{name}</strong> — a Computer Engineer focused on clarity, performance, and clean architecture across backend systems, machine learning, and 3D vision.
+          </p>
+
+          <div class="hero-metrics">
+            <span class="metric-chip"><strong>Python · C# · C++</strong></span>
+            <span class="metric-chip"><strong>FastAPI &amp; ASP.NET Core</strong></span>
+            <span class="metric-chip"><strong>PostgreSQL &amp; Redis</strong></span>
+            <span class="metric-chip"><strong>PyTorch &amp; 3D Vision</strong></span>
+          </div>
+
+          <div class="hero-actions">
+            <a href="/portfolio/projects" class="btn-primary">
+              <Icon type="lucide" name="folder-git" width={17} height={17} />
+              <span>Projects</span>
+            </a>
+            <a href="/portfolio/blog" class="btn-glass">
+              <Icon type="lucide" name="rss" width={17} height={17} />
+              <span>Blog</span>
+            </a>
+            {
+              socials.slice(0, 3).map((item) => (
+                <a
+                  href={item.data.link}
+                  target={item.data.link.startsWith('http') ? '_blank' : undefined}
+                  rel={item.data.link.startsWith('http') ? 'noopener noreferrer' : undefined}
+                  class="btn-glass"
+                >
+                  <Icon
+                    type={item.data.icon.type}
+                    name={item.data.icon.name as any}
+                    width={17}
+                    height={17}
+                  />
+                  <span>{item.data.text}</span>
+                </a>
+              ))
+            }
+          </div>
+        </div>
+
+        <Hero3DScene />
+      </div>
     </Card>
-    <Card class="flex-col-card">
+  </div>
+
+  <!-- Left Sticky Bento Sidebar -->
+  <div class="layout-grid-left sticky-sidebar" slot="left">
+    <Card>
+      <GlobeCard3D quickInfo={quickInfo} />
+    </Card>
+
+    <Card tilt>
+      <div class="header-container">
+        <div class="header-title-group">
+          <Icon type="lucide" name="graduation-cap" width={22} height={22} class="glow-icon" />
+          <h2>Education</h2>
+        </div>
+      </div>
       <ul class="overview-list">
         {
           education.map((info) => (
@@ -69,8 +129,8 @@ const { Content: About } = await render(about!);
               <Icon
                 type={info.data.icon.type}
                 name={info.data.icon.name as any}
-                width={24}
-                height={24}
+                width={20}
+                height={20}
                 class="glow-icon"
               />
               <span>{info.data.text}</span>
@@ -79,21 +139,35 @@ const { Content: About } = await render(about!);
         }
       </ul>
     </Card>
-    <Card>
-      <h3 class="no-mt">Socials</h3>
-      <ul class="overview-list">
+
+    <Card tilt>
+      <div class="header-container">
+        <div class="header-title-group">
+          <Icon type="lucide" name="share-2" width={20} height={20} class="glow-icon" />
+          <h2>Socials</h2>
+        </div>
+      </div>
+      <ul class="socials-grid">
         {
           socials.map((item) => (
-            <li style="margin: 0;">
-              <a href={item.data.link} class="socials-link">
-                <Icon
-                  type={item.data.icon.type}
-                  name={item.data.icon.name as any}
-                  width={24}
-                  height={24}
-                  class="glow-icon"
-                />
-                <span>{item.data.text}</span>
+            <li>
+              <a
+                href={item.data.link}
+                target={item.data.link.startsWith('http') ? '_blank' : undefined}
+                rel={item.data.link.startsWith('http') ? 'noopener noreferrer' : undefined}
+                class="socials-link"
+              >
+                <div class="socials-link-left">
+                  <Icon
+                    type={item.data.icon.type}
+                    name={item.data.icon.name as any}
+                    width={19}
+                    height={19}
+                    class="glow-icon"
+                  />
+                  <span>{item.data.text}</span>
+                </div>
+                <Icon type="lucide" name="arrow-up-right" width={16} height={16} />
               </a>
             </li>
           ))
@@ -101,231 +175,129 @@ const { Content: About } = await render(about!);
       </ul>
     </Card>
   </div>
+
+  <!-- Right Main Bento Column -->
   <div class="layout-grid-right" slot="right">
-    <Card>
+    <Card tilt>
       <div class="header-container">
-        <Icon
-          type="lucide"
-          name="user"
-          width={24}
-          height={24}
-          class="glow-icon"
-        />
-        <h2>About me</h2>
-      </div>
-      <div class="description-container" data-entry-id="about">
-        <div class="description-content">
-          <div class="prose">
-            <About />
-          </div>
+        <div class="header-title-group">
+          <Icon type="lucide" name="user" width={22} height={22} class="glow-icon" />
+          <h2>About me</h2>
         </div>
-        <div class="fade-overlay"></div>
-        <button class="show-more-btn" data-target="about">
-          <span class="show-more-text">Show more</span>
-          <span class="show-less-text" style="display: none;">Show less</span>
-        </button>
+      </div>
+      <div class="prose">
+        <About />
       </div>
     </Card>
+
     <Card>
-      <Card>
-        <div class="header-container">
-          <Icon
-            type="lucide"
-            name="bug-off"
-            width={24}
-            height={24}
-            class="glow-icon"
-          />
+      <div class="header-container">
+        <div class="header-title-group">
+          <Icon type="lucide" name="cpu" width={22} height={22} class="glow-icon" />
           <h2>Skills</h2>
         </div>
-        <div class="prose">
-          <Skills />
-        </div>
-      </Card>
-      <Card>
-        <div class="header-container">
-          <Icon
-            type="lucide"
-            name="rss"
-            width={24}
-            height={24}
-            class="glow-icon"
-          />
-          <h2>Latest Posts</h2>
-        </div>
-        <div class="content-container">
-          {
-            posts
-              .sort(
-                (a, b) =>
-                  b.data.createdAt.getTime() - a.data.createdAt.getTime()
-              )
-              .slice(0, 2)
-              .map((post) => (
-                <a href={`/portfolio/blog/${post.id}`} class="post-container">
-                  <div class="post-header">
-                    <h3>{post.data.title}</h3>
-                    <span class="post-date">
-                      {post.data.createdAt.toLocaleDateString()}
-                    </span>
-                  </div>
-                  <span>{post.data.description}</span>
-                </a>
-              ))
-          }
-        </div>
-      </Card>
-      <Card>
-        <div class="header-container">
-          <Icon
-            type="lucide"
-            name="folder-git"
-            width={24}
-            height={24}
-            class="glow-icon"
-          />
+      </div>
+      <Skills />
+    </Card>
+
+    <Card>
+      <div class="header-container">
+        <div class="header-title-group">
+          <Icon type="lucide" name="folder-git" width={22} height={22} class="glow-icon" />
           <h2>Latest Projects</h2>
         </div>
-        <div class="content-container">
-          {
-            projects
-              .sort((a, b) => b.data.date.getTime() - a.data.date.getTime())
-              .slice(0, 2)
-              .map((project) => (
-                <a href={`/portfolio/projects/${project.id}`} class="post-container">
-                  <div class="post-header">
-                    <h3>{project.data.title}</h3>
-                    <span class="post-date">
-                      {project.data.date.toLocaleDateString()}
-                    </span>
-                  </div>
-                  <span>{project.data.description}</span>
-                </a>
-              ))
-          }
+        <a href="/portfolio/projects" class="section-link">
+          View all →
+        </a>
+      </div>
+      <div class="projects-bento-grid">
+        {
+          sortedProjects.slice(0, 4).map((project) => (
+            <a href={`/portfolio/projects/${project.id}`} class="project-showcase-card">
+              <div class="project-thumb-wrap">
+                <Image src={project.data.image} width={720} quality={85} alt={project.data.title} />
+              </div>
+              <div class="project-body">
+                <div class="project-top-row">
+                  <h3>{project.data.title}</h3>
+                  <span class="project-year">{project.data.date.toLocaleDateString()}</span>
+                </div>
+                <p class="project-desc">{project.data.description}</p>
+              </div>
+            </a>
+          ))
+        }
+      </div>
+    </Card>
+
+    <Card tilt>
+      <div class="header-container">
+        <div class="header-title-group">
+          <Icon type="lucide" name="rss" width={22} height={22} class="glow-icon" />
+          <h2>Latest Posts</h2>
         </div>
-      </Card>
-      <Card>
-        <div class="header-container">
-          <Icon
-            type="lucide"
-            name="briefcase-business"
-            width={24}
-            height={24}
-            class="glow-icon"
-          />
+        <a href="/portfolio/blog" class="section-link">All posts →</a>
+      </div>
+      <div class="content-container">
+        {
+          sortedPosts.slice(0, 2).map((post) => (
+            <a href={`/portfolio/blog/${post.id}`} class="post-container">
+              <div class="post-header">
+                <h3>{post.data.title}</h3>
+                <span class="post-date">{post.data.createdAt.toLocaleDateString()}</span>
+              </div>
+              <span style="color: #94a3b8; font-size: 0.9rem;">{post.data.description}</span>
+            </a>
+          ))
+        }
+      </div>
+    </Card>
+
+    <Card>
+      <div class="header-container">
+        <div class="header-title-group">
+          <Icon type="lucide" name="briefcase-business" width={22} height={22} class="glow-icon" />
           <h2>Work Experience</h2>
         </div>
-        <div class="work-experience-container">
-          {
-            workExperience.reverse().map((entry, index) => (
-              <div class="work-experience-entry">
-                <span class="work-experience-duration">
-                  {entry.data.duration}
-                </span>
-                <h3 class="work-experience-company">{entry.data.company}</h3>
-                <span class="work-experience-role">{entry.data.title}</span>
-                <div
-                  class="description-container"
-                  data-entry-id={`work-${index}`}
-                >
-                  <div class="description-content">
-                    <p
-                      class="work-experience-desc"
-                      set:html={entry.data.description.replace(/\n/g, "<br>")}
-                    />
-                  </div>
-                  <div class="fade-overlay" />
-                  <button class="show-more-btn" data-target={`work-${index}`}>
-                    <span class="show-more-text">Show more</span>
-                    <span class="show-less-text" style="display: none;">
-                      Show less
-                    </span>
-                  </button>
-                </div>
+      </div>
+      <div class="timeline-list">
+        {
+          sortedWork.map((entry) => (
+            <div class="timeline-item">
+              <span class="timeline-node"></span>
+              <div class="timeline-head">
+                <h3 class="timeline-company">{entry.data.company}</h3>
+                <span class="timeline-duration">{entry.data.duration}</span>
               </div>
-            ))
-          }
-        </div>
-      </Card>
+              <span class="timeline-role">{entry.data.title}</span>
+              <p
+                class="timeline-desc"
+                set:html={entry.data.description.replace(/\n/g, '<br />')}
+              />
+            </div>
+          ))
+        }
+      </div>
+    </Card>
 
-      <Card>
-        <div class="header-container">
-          <Icon
-            type="lucide"
-            name="briefcase-business"
-            width={24}
-            height={24}
-            class="glow-icon"
-          />
+    <Card tilt>
+      <div class="header-container">
+        <div class="header-title-group">
+          <Icon type="lucide" name="trophy" width={22} height={22} class="glow-icon" />
           <h2>Hackathons</h2>
         </div>
-        <div class="work-experience-container">
-          {
-            hacks.map((hack, index) => (
-              <div class="work-experience-entry">
-                <span class="work-experience-company">{hack.name}</span>
-                <h3 class="work-experience-role">{hack.award}</h3>
-                <div
-                  class="description-container"
-                  data-entry-id={`hack-${index}`}
-                >
-                  <div class="description-content">
-                    <span
-                      class="work-experience-desc"
-                      set:html={hack.description.replace(/\n/g, "<br>")}
-                    />
-                  </div>
-                  <div class="fade-overlay" />
-                  <button class="show-more-btn" data-target={`hack-${index}`}>
-                    <span class="show-more-text">Show more</span>
-                    <span class="show-less-text" style="display: none;">
-                      Show less
-                    </span>
-                  </button>
-                </div>
-              </div>
-            ))
-          }
-        </div>
-      </Card>
-      <script>
-        // Initialize show more functionality
-        document.addEventListener("DOMContentLoaded", function () {
-          const containers = document.querySelectorAll(
-            ".description-container"
-          );
-
-          containers.forEach((container) => {
-            const content = container.querySelector(".description-content");
-            const button = container.querySelector(".show-more-btn");
-            const showMoreText = button.querySelector(".show-more-text");
-            const showLessText = button.querySelector(".show-less-text");
-
-            // Check if content overflows
-            if (content.scrollHeight <= content.clientHeight) {
-              container.classList.add("no-overflow");
-              return;
-            }
-
-            button.addEventListener("click", function () {
-              const isExpanded = container.classList.contains("expanded");
-
-              if (isExpanded) {
-                // Collapse
-                container.classList.remove("expanded");
-                showMoreText.style.display = "inline";
-                showLessText.style.display = "none";
-              } else {
-                // Expand
-                container.classList.add("expanded");
-                showMoreText.style.display = "none";
-                showLessText.style.display = "inline";
-              }
-            });
-          });
-        });
-      </script>
+      </div>
+      <div class="award-grid">
+        {
+          hacks.map((hack) => (
+            <div class="award-card">
+              <span class="award-title">{hack.name}</span>
+              <h3 class="award-badge">{hack.award}</h3>
+              <p class="award-desc" set:html={hack.description.replace(/\n/g, '<br />')} />
+            </div>
+          ))
+        }
+      </div>
     </Card>
   </div>
 </Layout>

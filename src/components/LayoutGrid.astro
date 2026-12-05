@@ -11,12 +11,12 @@
     align-items: start;
     align-content: stretch;
     display: grid;
-    gap: 2rem;
-    grid-template-columns: 2fr 5fr;
+    gap: 1.5rem;
+    grid-template-columns: minmax(290px, 340px) minmax(0, 1fr);
     grid-template-rows: auto;
   }
 
-  @media screen and (max-width: 1380px) {
+  @media screen and (max-width: 960px) {
     .layout-grid {
       grid-template-columns: 1fr;
     }
