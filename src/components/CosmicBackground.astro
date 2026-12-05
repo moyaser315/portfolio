@@ -1,0 +1,193 @@
+---
+// CosmicBackground.astro — Unified lightweight 60fps starfield, aurora nebulae, and cursor ambient glow
+---
+
+<div class="cosmic-backdrop" aria-hidden="true">
+  <div class="aurora aurora-violet"></div>
+  <div class="aurora aurora-cyan"></div>
+  <canvas id="cosmic-stars-canvas"></canvas>
+  <div class="cursor-ambient" id="cursor-ambient"></div>
+</div>
+
+<script>
+  function initCosmicBackdrop() {
+    const canvas = document.getElementById('cosmic-stars-canvas') as HTMLCanvasElement | null;
+    const ambient = document.getElementById('cursor-ambient');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    let w = (canvas.width = window.innerWidth);
+    let h = (canvas.height = window.innerHeight);
+
+    interface Star {
+      x: number;
+      y: number;
+      r: number;
+      alpha: number;
+      speed: number;
+      phase: number;
+      hue: string;
+    }
+
+    const hues = ['#ffffff', '#e9d5ff', '#bae6fd', '#c4b5fd'];
+    let stars: Star[] = [];
+
+    function populateStars() {
+      const count = Math.min(220, Math.floor((w * h) / 7500));
+      stars = Array.from({ length: count }, () => ({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        r: 0.4 + Math.random() * 1.35,
+        alpha: 0.2 + Math.random() * 0.55,
+        speed: 0.5 + Math.random() * 1.1,
+        phase: Math.random() * Math.PI * 2,
+        hue: hues[Math.floor(Math.random() * hues.length)],
+      }));
+    }
+    populateStars();
+
+    // Occasional sleek meteor
+    let meteor = { x: -200, y: -200, vx: 0, vy: 0, len: 110, life: 0, maxLife: 0 };
+    function spawnMeteor() {
+      meteor.x = Math.random() * w * 0.8;
+      meteor.y = Math.random() * h * 0.35;
+      const angle = Math.PI / 5 + (Math.random() - 0.5) * 0.15;
+      const spd = 7 + Math.random() * 4;
+      meteor.vx = Math.cos(angle) * spd;
+      meteor.vy = Math.sin(angle) * spd;
+      meteor.len = 90 + Math.random() * 60;
+      meteor.life = 0;
+      meteor.maxLife = 55 + Math.random() * 25;
+    }
+
+    let nextMeteorAt = performance.now() + 2500;
+    let raf = 0;
+
+    function render(now: number) {
+      raf = requestAnimationFrame(render);
+      ctx!.clearRect(0, 0, w, h);
+      const t = now * 0.001;
+
+      for (const s of stars) {
+        const a = Math.max(0.05, s.alpha + Math.sin(t * s.speed + s.phase) * 0.22);
+        ctx!.globalAlpha = a;
+        ctx!.fillStyle = s.hue;
+        ctx!.beginPath();
+        ctx!.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx!.fill();
+      }
+
+      if (now > nextMeteorAt) {
+        spawnMeteor();
+        nextMeteorAt = now + 3800 + Math.random() * 4500;
+      }
+
+      if (meteor.life < meteor.maxLife) {
+        meteor.x += meteor.vx;
+        meteor.y += meteor.vy;
+        meteor.life++;
+        const progress = meteor.life / meteor.maxLife;
+        const alpha = Math.sin(progress * Math.PI) * 0.75;
+
+        const tailX = meteor.x - (meteor.vx / 9) * meteor.len;
+        const tailY = meteor.y - (meteor.vy / 9) * meteor.len;
+        const grad = ctx!.createLinearGradient(meteor.x, meteor.y, tailX, tailY);
+        grad.addColorStop(0, `rgba(226, 232, 240, ${alpha})`);
+        grad.addColorStop(0.4, `rgba(168, 85, 247, ${alpha * 0.6})`);
+        grad.addColorStop(1, 'rgba(168, 85, 247, 0)');
+
+        ctx!.globalAlpha = 1;
+        ctx!.strokeStyle = grad;
+        ctx!.lineWidth = 1.8;
+        ctx!.beginPath();
+        ctx!.moveTo(meteor.x, meteor.y);
+        ctx!.lineTo(tailX, tailY);
+        ctx!.stroke();
+      }
+    }
+
+    raf = requestAnimationFrame(render);
+
+    window.addEventListener('resize', () => {
+      w = canvas.width = window.innerWidth;
+      h = canvas.height = window.innerHeight;
+      populateStars();
+    });
+
+    if (ambient) {
+      window.addEventListener(
+        'pointermove',
+        (e) => {
+          ambient.style.transform = `translate3d(${e.clientX - 300}px, ${e.clientY - 300}px, 0)`;
+        },
+        { passive: true }
+      );
+    }
+
+    document.addEventListener('astro:before-swap', () => cancelAnimationFrame(raf));
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initCosmicBackdrop);
+  } else {
+    initCosmicBackdrop();
+  }
+</script>
+
+<style>
+  .cosmic-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    overflow: hidden;
+    background: radial-gradient(ellipse at 50% 0%, #100c24 0%, #07060f 55%, #04040a 100%);
+  }
+
+  .aurora {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(110px);
+    opacity: 0.32;
+  }
+
+  .aurora-violet {
+    width: 58vw;
+    height: 58vw;
+    max-width: 760px;
+    max-height: 760px;
+    top: -18%;
+    left: -10%;
+    background: radial-gradient(circle, rgba(140, 92, 245, 0.55), transparent 70%);
+  }
+
+  .aurora-cyan {
+    width: 50vw;
+    height: 50vw;
+    max-width: 680px;
+    max-height: 680px;
+    bottom: -18%;
+    right: -10%;
+    background: radial-gradient(circle, rgba(34, 211, 238, 0.36), transparent 70%);
+  }
+
+  #cosmic-stars-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .cursor-ambient {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 600px;
+    height: 600px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(140, 92, 245, 0.11) 0%, rgba(34, 211, 238, 0.04) 35%, transparent 68%);
+    transform: translate3d(-999px, -999px, 0);
+    will-change: transform;
+  }
+</style>
