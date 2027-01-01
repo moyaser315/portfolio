@@ -1,0 +1,137 @@
+---
+title: "Your AI Agent Is Paying Full Price for a Clock"
+description: "I moved one line of a prompt and my agent got 68% cheaper. What prompt caching really saves in a multi-step agent, measured on 287 real calls."
+image: "../assets/prompt-caching/cover.png"
+createdAt: 01-01-2027
+draft: false
+tags:
+  - AI
+  - LLM
+  - Agents
+---
+
+Here is a completely innocent line of code:
+
+```python
+system = f"Current time: {datetime.now()}\n{RULES}\n{HANDBOOK}"
+```
+
+Everybody writes it. The model needs to know what time it is, so you tell it, right at the top, like a polite person.
+
+In my test, that line switched off prompt caching for the whole agent. No error, no warning, no angry log. Moving it made the average call **68% cheaper**, with the same model and every answer still correct. 💸
+
+## Agents have the memory of a goldfish
+
+An LLM API remembers nothing between calls. So an agent that needs five steps to answer one question sends you this:
+
+- **Call 1:** rules + handbook + question
+- **Call 2:** rules + handbook + question + tool result 1
+- **Call 3:** rules + handbook + question + tool result 1 + tool result 2
+- ...you see where this is going.
+
+It's like calling a friend for advice and retelling the entire story from the beginning every time you remember one more detail. Your friend would block you. The API just charges you.
+
+**Prompt caching** is the discount for that. If the start of your prompt is the same as one the provider processed recently, that part is billed at a lower price. On the model I'm using, normal input costs $0.15 per million tokens and cached input costs $0.03. That's **80% off** for not changing anything.
+
+## The one rule
+
+The match runs **from the very first token, and stops at the first difference.**
+
+Not "most of it is the same". Not "it's the same but in a different order". The first different character ends the discount, and everything after it is full price, even if it's identical.
+
+Now look at that clock again. It's the first line. It changes on every call. The handbook under it hasn't changed since the shop opened, and you pay for it like it's breaking news.
+
+![A clock at the top of the prompt makes everything after it full price](../assets/prompt-caching/layouts.png)
+
+## The experiment
+
+"Caching saves up to 90%" is usually written by people selling caching. So I built the smallest agent that has the problem and measured it. It works in a fake bookshop, with five tools and questions like:
+
+> Total for one copy of 'The Frozen Kernel' with coupon BOOKWORM, shipped to Berlin?
+
+It has to look up the book, the price, the shipping and the coupon, one step at a time. The answers come from data I control, so I can check them instead of going on vibes.
+
+The model is GLM 5.3 Flash. Each layout gets 4 questions, 5 times each: 20 conversations per layout, 60 in total. Same model, same tools, same questions. **Only the layout changes:**
+
+| Layout | What it does |
+| :--- | :--- |
+| `clock_first` | The time is the first line, and it's fresh on every call |
+| `clock_last` | The rules come first. The time goes next to the question, stamped **once per turn** |
+| `shuffled_tools` | Same as `clock_last`, but the tool list comes in random order |
+
+That third one looks silly until you remember how many people build their tool list from a `set`, or from a database query with no `ORDER BY`.
+
+The whole experiment is one function:
+
+```python title="bench.py"
+def build_request(layout, salt, turn_clock, history):
+    # The salt keeps one layout from warming up the cache of another.
+    static = f"[experiment {salt}]\n{RULES}\nBook handbook:\n{HANDBOOK}"
+    tools = list(TOOLS)
+
+    if layout == "clock_first":
+        system = f"{now()}\n{static}"  # fresh on every single call
+        question = history[0]
+    else:
+        system = static
+        question = {"role": "user", "content": f"{history[0]['content']}\n\n{turn_clock}"}
+        if layout == "shuffled_tools":
+            random.shuffle(tools)
+
+    return [{"role": "system", "content": system}, question, *history[1:]], tools
+```
+
+The salt matters more than it looks. Without it, the first layout to run fills the cache and the next one gets the discount for free. Then you publish a beautiful chart about the order you ran your tests in.
+
+## Results
+
+![Cached input and cost per 1,000 calls for the three layouts](../assets/prompt-caching/results.png)
+
+| Layout | Cached | 1,000 calls | 1,000 chats |
+| :--- | :--- | :--- | :--- |
+| Clock first | **0%** | $0.55 | $2.91 |
+| Shuffled tools | 5% | $0.55 | $2.22 |
+| Clock last | **94%** | **$0.18** | **$0.90** |
+
+"Cached" is the share of input read from cache from step 2 onwards. All 60 answers were correct, so the savings didn't cost any accuracy here.
+
+**Zero percent.** Across 105 calls, the clock didn't let a single token through. The prompt was about 3,000 tokens of nearly identical text every time, and the timestamp stood at the door like a bouncer: not tonight, any of you.
+
+Three things I'd tell a friend about this table:
+
+### 1. The savings are not the sticker price
+
+The discount says 80%. I got 68%, because output tokens aren't discounted and every step adds some new text. Anyone promising you the full sticker discount hasn't counted the output.
+
+### 2. It didn't get faster
+
+Caching is often sold as a speed trick too. Not here: a typical follow-up call took 2.4 seconds with the clock first and 2.3 with it last, which I'd call noise. Maybe 3,000 tokens is too small for it to show, or maybe the time goes somewhere else. I didn't test longer prompts, so I'm not going to invent a reason.
+
+### 3. The shuffled tools almost fooled me
+
+Look at cost per conversation: shuffled tools seem **24% cheaper** than the clock. Great news! Publish it!
+
+Except the agent simply took fewer steps in that layout: 4.1 calls per conversation instead of 5.3. Per call it cost about the same, because shuffling broke the cache too. Agents don't take the same path every time, so **compare cost per call as well as cost per conversation**, or you'll end up celebrating a coincidence.
+
+(With 5 tools there are 120 possible orders, so now and then the shuffle repeats one and gets lucky. That's your 5%.)
+
+## Steal this checklist
+
+1. **Put things in order of how often they change.** Tools and rules, then long documents, then the conversation, then anything with a clock in it.
+2. **Stamp the time once per turn.** Your agent doesn't need milliseconds to look up a book.
+3. **Hunt for sneaky randomness near the top:** request IDs, user names, unsorted tools, JSON keys that move around.
+4. **Append, don't edit.** Rewriting or trimming old messages changes the middle of the prompt, and everything after it is new again.
+5. **Log cached tokens on every call.** Most APIs report them. If the number is 0 on step two, something at the top is moving.
+
+## The fine print
+
+- **Somebody has to go first.** The very first call pays full price. Here, later conversations reused the rules from earlier ones, so even their first call was mostly cached. If your agent gets one visitor a day, don't expect that.
+- **Some providers charge extra to write to the cache,** or to keep it stored. Check your own pricing page before you celebrate.
+- **Short prompts may not be cached at all.** Providers set a minimum length, often around a thousand tokens.
+- **Output isn't discounted.** If your agent writes novels, this won't save you.
+- **I changed two things at once.** `clock_last` puts the clock lower *and* stamps it once per turn. I didn't test them separately.
+- **This is one model, one provider and one evening,** with a small prompt. Costs are the token counts the API reported, times the listed prices. That page also lists a cache storage fee, which I left out because I couldn't confirm it applies to automatic caching.
+
+The whole experiment, all 287 calls, cost me about 12 cents. Run it on your own agent before you believe me, or anyone else.
+
+The rules for [OpenAI](https://developers.openai.com/api/docs/guides/prompt-caching) and [Claude](https://platform.claude.com/docs/en/build-with-claude/prompt-caching) differ in the details, and they change. The model prices above are from the [BytePlus pricing page](https://ai.byteplus.com/ark/region:ap-southeast-1/docs/model-pricing), read on 31 December 2026.
