@@ -4,14 +4,27 @@
     "duration": "June 2023 - August 2023",
     "company": "Ain Shams University Virtual Hospital - HCM Labs",
     "title": "Research Assistant",
-    "description": "• Developed a TCP communication module to retrieve real-time sensor data using XML commands.\n• Engineered a data synchronization system for motion capture cameras and metabolic energy sensors.\n• Automated the sensor calibration process, reducing setup time and improving accuracy.\n• Processed and structured large-scale physiological data, improving accessibility for researchers."
+    "description": "• Built the module that collects live sensor data and keeps motion capture cameras and metabolic sensors in sync.\n• Automated sensor calibration, cutting setup time and improving accuracy."
   },
   {
     "id": 2,
     "duration": "May 2024 - Nov 2024",
     "company": "Scale AI",
     "title": "AI Trainer - Data Science",
-    "description": "• Originally a 3-month contract, extended due to high performance until the project’s completion.\n• Processed and validated algorithm-related datasets, ensuring correctness for LLM training.\n• Assisted in debugging AI-generated code by identifying logical flaws and improving its ability to understand algorithms.\n• Improved data quality for algorithmic problem-solving and API responses, contributing to +80 validated algorithmic challenges."
+    "description": "• Checked and debugged code and algorithm data used to train language models, delivering 80+ validated problem sets.\n• Contract extended from 3 months to 6."
+  },
+  {
+    "id": 3,
+    "duration": "Jan 2026 - Sep 2026",
+    "company": "Ain Shams University",
+    "title": "Teaching Assistant - Machine Learning",
+    "description": "• Taught the machine learning course to 174 students, from the theory to working code."
+  },
+  {
+    "id": 4,
+    "duration": "Aug 2025 - Present",
+    "company": "Nassima (formerly Garage Hero)",
+    "title": "Software Engineer - Backend & Machine Learning",
+    "description": "• AI assistant: created the engine that turns a message like \"move Sara's booking and send her the invoice\" into finished work, asking first when it matters. One engine serves chat, WhatsApp and voice, and I made it much cheaper to run.\n• AI evals: designed the scoring, built the prototype, then co-built the platform that tests the assistant on real business work, like taking bookings, answering customers and handling invoices, across chat, WhatsApp and phone calls. The platform shows why something went wrong and whether a fix really worked.\n• Ads: main author of a single API for 4 ad platforms: Meta, Google, TikTok and Snapchat. People and AI agents launch campaigns from one place, and bad setups are caught before they go live.\n• ERP and finance: wrote most of the backend for an ERP product, and co-built the ledger, payments and payroll that keep a business's books balanced across currencies.\n• Messaging and voice: created the pipeline that brings 6 channels (WhatsApp, Instagram, Messenger, Telegram, email and SMS) to one assistant that knows who it's talking to, and built a C++ speech engine that transcribes live calls while the caller is still talking.\n• Web data: created a crawling service that turns websites into clean, structured data, and used it to build a car database with its own VIN decoder.\n• Reviews and leads: created a service that reads customer reviews across many industries and shows what people praise, what they complain about and how well the business replies, plus a search that turns an area into a ranked list of businesses to contact."
   }
-  
 ]

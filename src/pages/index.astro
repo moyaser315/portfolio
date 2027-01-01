@@ -16,7 +16,7 @@ import { name, openGraph } from 'spectre:globals';
 const [posts, projects, about, workExperience, quickInfo, socials, education] =
   await Promise.all([
     getCollection('posts', (post) => post.data.draft !== true),
-    getCollection('projects'),
+    getCollection('projects', (project) => import.meta.env.DEV || !project.data.draft),
     getEntry('other', 'about'),
     getCollection('workExperience'),
     getCollection('quickInfo'),
@@ -55,16 +55,16 @@ const sortedPosts = [...posts].sort((a, b) => b.data.createdAt.getTime() - a.dat
             </div>
             <div class="status-pill">
               <span class="status-dot"></span>
-              <span>Backend Engineer &amp; ML Enthusiast</span>
+              <span>Software Engineer, Backend &amp; AI</span>
             </div>
           </div>
 
           <h1 class="hero-headline">
-            Building <span class="hero-gradient-text">scalable backends</span> &amp; applied <span class="hero-gradient-text">AI systems</span>.
+            Building <span class="hero-gradient-text">backends</span> &amp; the <span class="hero-gradient-text">AI agents</span> that run on them.
           </h1>
 
           <p class="hero-subtitle">
-            Hi, I'm <strong>{name}</strong> — a Computer Engineer focused on clarity, performance, and clean architecture across backend systems, machine learning, and 3D vision.
+            Hi, I'm <strong>{name}</strong>. I build the systems a business runs on, from payments and ads to messaging, and the AI agents that do the work on top.
           </p>
 
           <div class="hero-metrics">
