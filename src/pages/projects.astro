@@ -9,7 +9,7 @@ import Icon from '../components/Icon.astro';
 import Layout from '../layouts/Layout.astro';
 import { openGraph } from 'spectre:globals';
 
-const projects = await getCollection('projects');
+const projects = await getCollection('projects', (project) => import.meta.env.DEV || !project.data.draft);
 const sorted = [...projects].sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
 ---
 
