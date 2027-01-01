@@ -73,6 +73,9 @@ const posts = defineCollection({
     ),
     draft: z.boolean().optional().default(false),
     image: image(),
+    // Link preview on social media, 1200x630 PNG. Without it the site's own preview is used.
+    card: image().optional(),
+    cardAlt: z.string().optional(),
   })
 });
 
