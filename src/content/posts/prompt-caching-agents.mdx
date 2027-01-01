@@ -1,6 +1,6 @@
 ---
 title: "Your AI Agent Is Paying Full Price for a Clock"
-description: "I moved one line of a prompt and my agent got 68% cheaper. What prompt caching really saves in a multi-step agent, measured on 265 real calls and priced on Claude Sonnet too."
+description: "I moved one line of a prompt and my agent got 89% cheaper. What goes where in an agent's prompt, measured with real calls on Claude Sonnet 5.6."
 image: "../assets/prompt-caching/cover.png"
 createdAt: 01-01-2027
 draft: false
@@ -18,7 +18,7 @@ system = f"Current time: {datetime.now()}\n{RULES}\n{HANDBOOK}"
 
 Lots of agents have a line like this. The model doesn't know what time it is, so you tell it, and the top of the prompt looks like the natural place to do that.
 
-The problem is that this line can quietly make your agent several times more expensive. When I moved the time from the top of the prompt to the bottom, the average call became **68% cheaper**. The model was the same, the questions were the same, and every answer was still correct.
+The problem is that this line can quietly make your agent several times more expensive. When I moved the time out of the top of the prompt and wrote it down once per question, the average call became **89% cheaper**. The model was the same, the questions were the same, and every answer was still correct.
 
 To see why one line matters so much, we first need to look at what an agent sends to the model.
 
@@ -32,7 +32,7 @@ A language model API remembers nothing between calls. If your agent needs five s
 
 It's like phoning a friend for advice, hanging up, and then retelling the whole story from the beginning each time you remember one more detail. Your friend would block you. The API is more patient, but it charges you for every retelling.
 
-**Prompt caching** is the discount for this situation. When the beginning of your prompt is the same as one the provider has just processed, you pay much less for that repeated part. On GLM 5.3 Flash, the model I tested, repeated text costs 80% less. On Claude Sonnet 5.6 it costs 95% less.
+**Prompt caching** is the discount for this situation. When the beginning of your prompt is the same as one the provider has just processed, you pay much less for that repeated part. On Claude Sonnet 5.6, the main model I tested, repeated text costs [95% less](https://platform.claude.com/docs/en/about-claude/pricing).
 
 ## Why the clock ruins it
 
@@ -46,85 +46,46 @@ If the clock goes at the end instead, the rules and the handbook match, and you 
 
 ## Testing it with a small bookshop
 
-I wanted to know how much this costs in practice, so I built a small agent that works in a bookshop. Its handbook lists 60 real books, from *Dune* to *Clean Code*, with prices I made up. Customers ask it questions like this one:
+I wanted to know how much this costs in practice, so I built a small agent that works in a bookshop. Its handbook describes 60 real books, from *Dune* to *Clean Code*, and it has tools to look up prices, stock, coupons and shipping. Customers ask it questions like this one:
 
 > What's the total for one copy of *Clean Code* with the coupon BOOKWORM, shipped to Berlin?
 
-The agent can't answer that in one go. It has to find the book, look up its price ($21), check what the coupon is worth (25% off), and check the shipping cost to Berlin ($9). Then it can do the sum and answer $24.75. That usually takes about five calls, and each one sends the full handbook again.
+The agent has to find the book, look up its price ($21), check the coupon (25% off) and check the shipping ($9) before it can answer $24.75. That takes about five calls, and each one sends the full handbook again. I made up the prices, so I know the right answer to every question.
 
-Since I made up the prices, I know the right answer to every question, and I can check that saving money doesn't make the agent worse.
+I ran the same questions on Claude Sonnet 5.6 with caching turned on, and arranged the prompt in three ways:
 
-I tested three ways of arranging the same prompt:
-
-| Name | How the prompt is arranged |
-| :--- | :--- |
-| **Clock first** | The current time is the first line, updated on every call |
-| **Clock last** | The rules and the handbook come first. The time sits next to the customer's question, and is set once per question |
-| **Shuffled tools** | The same as clock last, but the list of tools comes in a random order each time |
-
-The third one may look silly, but it's an easy mistake to make. If your code builds the tool list from a Python `set`, or from a database query without `ORDER BY`, the order can change without you noticing.
-
-Each version answered 4 different questions, 5 times each. That makes 60 conversations and 265 calls in total. The part of the code that changes between the versions is short:
-
-```python title="bench.py"
-def build_request(layout, salt, turn_clock, history):
-    # The salt keeps one layout from warming up the cache of another.
-    static = f"[experiment {salt}]\n{RULES}\nBook handbook:\n{HANDBOOK}"
-    tools = list(TOOLS)
-
-    if layout == "clock_first":
-        system = f"{now()}\n{static}"  # fresh on every single call
-        question = history[0]
-    else:
-        system = static
-        question = {"role": "user", "content": f"{history[0]['content']}\n\n{turn_clock}"}
-        if layout == "shuffled_tools":
-            random.shuffle(tools)
-
-    return [{"role": "system", "content": system}, question, *history[1:]], tools
-```
-
-The `salt` is a different piece of text for each version. Without it, the versions could reuse each other's cached text, and the comparison wouldn't be fair.
+- **Clock first:** the current time is the first line, updated on every call.
+- **Clock last:** the rules and the handbook come first. The time sits next to the customer's question, and is set once per question.
+- **Shuffled tools:** the same as clock last, but the list of tools comes in a random order each time. Claude reads the tools before the rules and the handbook, so a change there affects everything below. It may look silly, but it can happen by accident if you build the list from a Python `set`, or from a database query without `ORDER BY`.
 
 ## What happened
 
-![Cached input and cost per 1,000 calls for the three layouts](../assets/prompt-caching/results.png)
+![Clock first reused 0% of its input and cost $70.66 per 1,000 conversations. Shuffled tools reused 32% and cost $48.77. Clock last reused 98% and cost $7.54.](../assets/prompt-caching/results.png)
 
-| Version | Input read from cache | Cost of 1,000 calls |
+With the clock first, the agent sent almost the same 5,000 tokens (pieces of words, which is how these APIs count text) in 105 calls, and got the discount exactly once, because two conversations happened to start in the same millisecond. With the clock last, 98% of the input came from the cache after the first call of each conversation.
+
+All three versions answered every question correctly, so paying nine times more bought nothing at all.
+
+For a shop with 10,000 conversations a month, that's about $707 with the clock first and $75 with the clock last. You'd be paying **more than $600 a month for the position of one line**.
+
+It's even worse than not using caching. Claude charges 25% extra to save text to the cache, because you're expected to read it back later for much less. With the clock at the top, you pay to save the whole prompt on every call, and then almost never read it back.
+
+## The same test on a cheaper model
+
+To check that this isn't only a Claude thing, I ran the same questions on GLM 5.3 Flash, a much cheaper model:
+
+| 1,000 conversations | Clock first | Clock last |
 | :--- | :--- | :--- |
-| Clock first | **0%** | $0.59 |
-| Shuffled tools | 6% | $0.58 |
-| Clock last | **94%** | **$0.19** |
+| Sonnet 5.6 | $70.66 | **$7.54** |
+| GLM 5.3 Flash | $2.87 | **$0.90** |
 
-*The middle column counts every call after the first one in each conversation.*
+The clock does the same damage here. GLM got 69% cheaper when I moved it, which is less than on Sonnet, because [its discount](https://ai.byteplus.com/ark/region:ap-southeast-1/docs/model-pricing) on repeated text is smaller: 80% instead of 95%.
 
-With the clock first, the agent got no discount at all. It sent almost the same 3,500 tokens (pieces of words, which is how these APIs count text) in 97 calls, and paid full price for all of them. With the clock last, 94% of the input was discounted.
+But there's something else in that table. GLM answered every question correctly too, and it cost eight times less than Sonnet at its best. So why pay for Sonnet at all?
 
-Paying less didn't make the agent any worse, either. All three versions answered every question correctly.
+Because looking up a book and adding the shipping is easy, and not every question is. An angry customer with a half-refunded order and two coupons is a different story. Ideally, the easy questions would go to the cheap model and the hard ones to the strong model. That's called **model routing**, and it has a catch that you can probably guess by now: each model has its own cache, so switching in the middle of a conversation means starting from zero. How to judge how hard a task is, and when switching is worth it, deserves its own article, so I'll come back to it.
 
-## The same conversations at Claude Sonnet prices
-
-You may be looking at that table and thinking that nobody gets fired over 40 cents. That's fair, because GLM 5.3 Flash is a very cheap model. So I took the same conversations and worked out what they would cost at the prices of Claude Sonnet 5.6, which many people use for agents:
-
-| Price per million tokens | GLM 5.3 Flash | Claude Sonnet 5.6 |
-| :--- | :--- | :--- |
-| New input | $0.15 | $2.00 |
-| Saving input to the cache | no extra charge listed | $2.50 |
-| Input read from the cache | $0.03 | $0.10 |
-| Output | $0.50 | $10.00 |
-
-Here is what 1,000 customer conversations cost with each model:
-
-![Cost of 1,000 conversations on GLM 5.3 Flash and Claude Sonnet 5.6](../assets/prompt-caching/sonnet.png)
-
-| Model | Clock first | Clock last |
-| :--- | :--- | :--- |
-| GLM 5.3 Flash | $2.87 | $0.90 |
-| Claude Sonnet 5.6 | **$40.00** | **$9.58** |
-
-A shop with 10,000 conversations a month would pay about $400 on Sonnet with the clock first, and about $96 with the clock last. That's roughly **$300 a month for the position of one line**.
-
-It can get worse. Claude charges 25% extra to save text to the cache. If you turn caching on and leave the clock at the top, you pay that extra on every call and never get the discount back. The same 1,000 conversations would then cost about $49, which is more than having no caching at all.
+For now, let's get the most out of the model you already have.
 
 ## What goes where
 
@@ -134,29 +95,29 @@ The question to ask about each piece is **how long it stays the same**. The long
 
 ![The order of a prompt, from what never changes to what is new on every question](../assets/prompt-caching/structure.png)
 
-To see how much the order matters, I wrote four bookshop conversations with four questions each, and replayed exactly the same conversations with the pieces in different places. These are the input costs for Sonnet:
+To see how much the order matters, I wrote four bookshop conversations with four questions each, and replayed exactly the same conversations on Sonnet with the pieces in different places. This is what the input cost:
 
 | What I changed | 1,000 conversations |
 | :--- | :--- |
-| Nothing, the order above | **$13.31** |
-| Customer's data above the handbook | $20.70 |
-| Only the latest messages kept | $23.86 |
-| `now()` above the conversation, updated on every call | $44.34 |
+| Nothing, the order above | **$17.17** |
+| Customer's data above the handbook | $28.96 |
+| Only the latest messages kept | $30.12 |
+| `now()` above the conversation, updated on every call | $67.15 |
 
 ### Customer data goes right after the shared part
 
 Say your agent loads the customer's name, address and past orders before it answers. That data is different for each customer, but it stays the same for the whole conversation. So its place is right **after** the handbook, which everyone shares, and **before** the conversation.
 
-If you put it above the handbook, each new customer changes the top of the prompt, and you pay full price for a handbook that hasn't changed. That one swap made the conversations 55% more expensive.
+If you put it above the handbook, each new customer changes the top of the prompt, and you pay full price for a handbook that hasn't changed. That one swap made the conversations 69% more expensive.
 
 Two details are easy to miss here:
 
 - **Load it once per conversation.** If you fetch the profile again on every message, a small change like "last seen 2 minutes ago" makes it new text, along with everything below it. If something important does change, add a new message at the end that says so, and leave the original alone.
-- **Make sure the handbook gets saved on its own.** My first attempt had the right order, and new customers still got no discount. The provider was saving its copy near the end of each request, which was already past the customer's data. One short request containing only the rules and the handbook fixed it. On Claude you choose the save points yourself with `cache_control`, so put one after the handbook and another after the customer's data.
+- **Tell the cache where to save.** On Claude you mark the save points yourself with `cache_control`. Put one after the handbook, so that every customer can share it, and another after the customer's data. Some providers choose the save points for you. When I tried this on GLM, new customers got no discount on the handbook until I had sent it once on its own.
 
 ### Write the time down once
 
-Moving the clock lower isn't enough if your code still calls `now()` every time it builds the prompt. In my test, the handbook was safe above the clock, but the whole conversation sat below it and was charged again on every call. It cost more than three times as much as the best version.
+Moving the clock lower isn't enough if your code still calls `now()` every time it builds the prompt. In my test, the handbook was safe above the clock, but the whole conversation sat below it and was charged again on every call. It cost almost four times as much as the best version.
 
 The fix is to treat the time as part of the customer's message. Read the clock when the message arrives, save the time with it, and never calculate it again:
 
@@ -173,7 +134,7 @@ If your agent only needs to know what day it is, send only the date.
 
 ### Let the conversation grow
 
-A common way to save money is to keep only the last few messages. It sounds sensible, because you send less text. In my test it sent 11% less text, and **cost 79% more**.
+A common way to save money is to keep only the last few messages. It sounds sensible, because you send less text. In my test it sent 10% less text, and **cost 75% more**.
 
 The reason is the same rule again. When you drop the oldest message, every message after it moves up, so nothing matches the previous call. You save a few cheap, cached tokens and pay full price for all the rest.
 
@@ -185,23 +146,25 @@ Search results and documents usually change with each question, so they belong a
 
 Watch how you turn data into text, too. The same customer record with its fields in a different order is new text to the cache. In Python, `json.dumps(data, sort_keys=True)` takes care of that.
 
-## Take small differences in cost seriously
+## A cache that half works is harder to notice
 
-Look at the first results table again. Shuffled tools cost $0.58 per 1,000 calls, and clock first cost $0.59. It's tempting to ignore a one cent difference, but it was the most useful number in the table. Shuffled tools had no clock at the top, so it should have been as cheap as clock last. Being almost as expensive as the worst version meant that something else was breaking the cache.
+A cache that never works is easy to spot, because the number of cached tokens is zero. Shuffled tools are sneakier. They reused 32% of the input and cost less than clock first, which looks like a cache that's doing its job.
 
-Cache problems don't cause errors, and the answers still look right. The bill is often the only place where they show up, so these are the numbers I'd keep an eye on:
+It was luck. Five tools can be arranged in 120 different ways, so after a while the agent sent an order it had already sent a few minutes earlier, and got the discount for that call. The same agent with a fixed order cost six times less. With ten tools there are more than three million orders, and the luck is gone.
 
-- **Cached tokens on every call,** and not only the monthly total. In a healthy conversation the number grows with each call. If it stops growing, something in the middle of the prompt is changing. If it drops to zero, look at the top.
-- **The cost per call and the cost per conversation.** Shuffled tools looked 26% cheaper per conversation, only because the agent happened to take fewer steps. The cost per call showed that nothing had improved.
+Cache problems don't cause errors, and the answers still look right. The bill is often the only place where they show up, so take small differences seriously. These are the numbers I'd keep an eye on:
+
+- **Cached tokens on every call,** and not only the average. In a healthy conversation the number grows with each call. If it stops growing, something in the middle of the prompt is changing. If it drops to zero, look at the top.
+- **The cost per call and the cost per conversation.** An agent doesn't always take the same number of steps, so one of them can improve by chance while nothing really changed.
 - **The first call of a new customer.** If it has no cached tokens while other customers are active, your shared part isn't being shared.
 
 If a number looks wrong, save the full prompt of two calls in a row and compare them. The first character that's different is where your discount ends.
 
 ## What else to note
 
-This was a small test with one model and one provider, so here is what to keep in mind:
+This was a small test with two models and easy questions, so here is what to keep in mind:
 
-- **The first call usually pays full price,** because nothing is in the cache yet. The cache also expires, often after a few minutes. If your agent gets one visitor a day, you'll save much less than I did.
-- **Very short prompts aren't cached.** Each provider sets its own minimum length.
+- **Somebody has to go first.** The first customer pays to fill the cache, and on Claude it's forgotten after five minutes without use, unless you pay more to keep it for an hour. If your agent gets one visitor a day, you'll save much less than I did.
+- **Very short prompts aren't cached.** Each provider sets its own minimum length. On Sonnet 5.6 it's 512 tokens.
 
-Both tests together cost me less than 20 cents, so it's easy to try the same thing on your own agent!
+The Sonnet tests cost me about three dollars, and about half of that went on the clock. So before you look for a cheaper model, print your prompt twice and check what changed at the top!
